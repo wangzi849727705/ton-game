@@ -72,6 +72,7 @@
     <div class="tab active" data-tab="upgrade">🛠 装备升级</div>
     <div class="tab" data-tab="shop">🛒 内购</div>
     <div class="tab" data-tab="earn">📺 赚金币</div>
+    <div class="tab" data-tab="act">🎁 活动</div>
   </div>
 
   <!-- 装备升级 -->
@@ -105,6 +106,20 @@
     <h3>📺 赚金币</h3>
     <button class="adbtn" id="adBtn">🎬 看广告 +200 金币</button>
     <div class="wallet" style="margin-top:8px;">广告联盟接入后开放（A-ADS / Coinzilla）</div>
+  </div>
+
+  <!-- 活动：签到 + 邀请 -->
+  <div class="panel" id="panel-act" style="display:none;">
+    <h3>🎁 活动</h3>
+    <div style="padding:8px 0;border-bottom:1px solid #334155;">
+      <div style="font-size:13px;margin-bottom:6px;">📅 每日签到 · 连续 <b id="streak">0</b> 天</div>
+      <button class="adbtn" id="checkinBtn">签到领取 <b id="ckReward">50</b> 🪙</button>
+    </div>
+    <div style="padding:8px 0;">
+      <div style="font-size:13px;margin-bottom:6px;">🤝 邀请好友 · 双方各得 200 🪙</div>
+      <button class="adbtn" id="inviteBtn">复制邀请链接</button>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="inviteHint"></div>
+    </div>
   </div>
 
   <div class="footer">TON TAP DEMO · 数据存本机 · 内购走 tonconnect · 广告位预留</div>
@@ -201,7 +216,7 @@ setInterval(() => { if (autoPower() > 0) { state.coins += autoPower() / 10; rend
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
   t.classList.add('active');
-  ['upgrade','shop','earn'].forEach(id => document.getElementById('panel-' + id).style.display = 'none');
+  ['upgrade','shop','earn','act'].forEach(id => document.getElementById('panel-' + id).style.display = 'none');
   document.getElementById('panel-' + t.dataset.tab).style.display = '';
 }));
 
@@ -211,6 +226,47 @@ document.getElementById('adBtn').addEventListener('click', () => {
   document.getElementById('adBtn').textContent = '✅ +200（广告接入后走真实激励视频）';
   setTimeout(() => document.getElementById('adBtn').textContent = '🎬 看广告 +200 金币', 1500);
 });
+
+// 每日签到（连续 7 天奖励递增）
+const CHECKIN_REWARDS = [50, 100, 150, 250, 400, 600, 1000];
+let checkin = JSON.parse(localStorage.getItem('ton_checkin') || '{"last":"","streak":0}');
+function renderCheckin() {
+  const today = new Date().toDateString();
+  const done = checkin.last === today;
+  document.getElementById('streak').textContent = checkin.streak;
+  document.getElementById('ckReward').textContent = CHECKIN_REWARDS[Math.min(checkin.streak, 6)];
+  document.getElementById('checkinBtn').textContent = done ? '✅ 今日已签到' : ('签到领取 ' + CHECKIN_REWARDS[Math.min(checkin.streak, 6)] + ' 🪙');
+  document.getElementById('checkinBtn').disabled = done;
+}
+document.getElementById('checkinBtn').addEventListener('click', () => {
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  checkin.streak = (checkin.last === yesterday) ? checkin.streak + 1 : 0;
+  checkin.last = today;
+  const reward = CHECKIN_REWARDS[Math.min(checkin.streak, 6)];
+  state.coins += reward;
+  localStorage.setItem('ton_checkin', JSON.stringify(checkin));
+  render(); renderCheckin();
+});
+
+// 邀请裂变（分享链接 + 被邀请奖励）
+const MY_CODE = localStorage.getItem('ton_code') || Math.random().toString(36).slice(2, 8).toUpperCase();
+localStorage.setItem('ton_code', MY_CODE);
+document.getElementById('inviteBtn').addEventListener('click', () => {
+  const link = `https://wangzi849727705.github.io/ton-game/?ref=${MY_CODE}`;
+  navigator.clipboard.writeText(link).then(() => {
+    document.getElementById('inviteHint').textContent = '✅ 已复制邀请链接，发给好友吧！';
+  }).catch(() => {
+    document.getElementById('inviteHint').textContent = '邀请链接：' + link;
+  });
+});
+// 被邀请者奖励（URL ?ref= 检测，一次性）
+const urlRef = new URLSearchParams(location.search).get('ref');
+if (urlRef && urlRef !== MY_CODE && !localStorage.getItem('ton_ref_done')) {
+  localStorage.setItem('ton_ref_done', urlRef);
+  state.coins += 200;
+  document.getElementById('inviteHint').textContent = '🎉 通过邀请进入，+200 金币！';
+}
 
 // TON Connect（USDT-TON 内购）
 const tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
@@ -257,6 +313,7 @@ document.getElementById('buy10000').addEventListener('click', () => buyUsdt(10))
 tonConnectUI.onStatusChange(w => { document.getElementById('walletStatus').textContent = w ? '已连接：' + w.account.address.slice(0,10) + '...' : '钱包未连接'; });
 
 render();
+renderCheckin();
 </script>
 </body>
 </html>

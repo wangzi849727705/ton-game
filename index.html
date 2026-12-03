@@ -4,143 +4,238 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="theme-color" content="#0f172a" />
-<title>TON Tap · 点币</title>
+<title>TON Tap · 点金</title>
 <style>
-  :root { --bg:#0f172a; --panel:#1e293b; --gold:#fbbf24; --txt:#e2e8f0; --muted:#94a3b8; --ton:#0098ea; }
+  :root { --bg:#0f172a; --panel:#1e293b; --gold:#fbbf24; --txt:#e2e8f0; --muted:#94a3b8; --ton:#0098ea; --green:#34d399; }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { background:var(--bg); color:var(--txt); font-family:-apple-system,'PingFang SC','Segoe UI',sans-serif;
-         display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:20px; user-select:none; }
-  h1 { font-size:22px; letter-spacing:1px; margin-bottom:4px; }
-  .sub { font-size:12px; color:var(--muted); margin-bottom:16px; }
-  .balance { background:var(--panel); padding:12px 24px; border-radius:14px; font-size:16px; margin-bottom:18px;
-             box-shadow:0 4px 14px rgba(0,0,0,.4); }
-  .balance b { color:var(--gold); font-size:22px; }
-  .tap-btn { width:180px; height:180px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fbbf24,#f59e0b);
-             border:none; font-size:40px; cursor:pointer; box-shadow:0 8px 24px rgba(245,158,11,.4); margin-bottom:22px;
-             transition:transform .06s; }
-  .tap-btn:active { transform:scale(.94); }
-  .shop { background:var(--panel); border-radius:14px; padding:16px; width:100%; max-width:340px; border:1px solid #334155; }
-  .shop h3 { font-size:15px; margin-bottom:12px; color:var(--gold); }
-  .item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #334155; }
-  .item:last-child { border-bottom:none; }
-  .buy-btn { background:var(--ton); color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; }
-  .buy-btn:disabled { opacity:.4; pointer-events:none; }
-  .wallet { font-size:12px; color:var(--muted); text-align:center; margin-top:14px; word-break:break-all; }
-  .footer { margin-top:auto; padding-top:20px; font-size:11px; color:#64748b; }
+         display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:16px; user-select:none; overflow-x:hidden; }
+  h1 { font-size:22px; letter-spacing:1px; margin-bottom:2px; }
+  .sub { font-size:12px; color:var(--muted); margin-bottom:12px; }
+  .coinbar { background:var(--panel); padding:12px 26px; border-radius:14px; font-size:16px; margin-bottom:14px;
+             box-shadow:0 4px 14px rgba(0,0,0,.4); text-align:center; }
+  .coinbar b { color:var(--gold); font-size:26px; display:inline-block; transition:transform .1s; }
+  .coinbar b.bump { transform:scale(1.15); }
+  .stats { display:flex; gap:10px; margin-bottom:14px; width:100%; max-width:360px; }
+  .stat { flex:1; background:var(--panel); border-radius:12px; padding:10px; text-align:center; font-size:12px; color:var(--muted); }
+  .stat b { display:block; color:var(--txt); font-size:16px; }
+  .tap-area { position:relative; width:230px; height:230px; margin-bottom:16px; }
+  .tap-btn { width:230px; height:230px; border-radius:50%; cursor:pointer; position:relative;
+             background:radial-gradient(circle at 35% 30%,#fcd34d,#f59e0b 60%,#b45309);
+             border:6px solid #92400e; box-shadow:0 10px 30px rgba(245,158,11,.45), inset 0 -8px 16px rgba(0,0,0,.3);
+             font-size:80px; display:flex; align-items:center; justify-content:center;
+             transition:transform .05s; }
+  .tap-btn:active { transform:scale(.92); }
+  .tap-btn.pulse { animation:pulse .4s ease; }
+  @keyframes pulse { 0%{transform:scale(.9)} 50%{transform:scale(1.05)} 100%{transform:scale(1)} }
+  .float-num { position:absolute; font-weight:800; color:var(--gold); font-size:26px; pointer-events:none;
+               text-shadow:0 1px 3px rgba(0,0,0,.6); animation:floatup 0.9s ease-out forwards; }
+  @keyframes floatup { 0%{opacity:1; transform:translate(-50%,0) scale(1)} 100%{opacity:0; transform:translate(-50%,-90px) scale(1.4)} }
+  .particle { position:absolute; width:8px; height:8px; border-radius:50%; pointer-events:none; background:var(--gold);
+              animation:fly .6s ease-out forwards; }
+  @keyframes fly { 0%{opacity:1; transform:translate(-50%,-50%) scale(1)} 100%{opacity:0; transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(.2)} }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; }
+  .tab { background:var(--panel); border:1px solid #334155; color:var(--muted); border-radius:10px; padding:8px 16px; cursor:pointer; font-size:14px; }
+  .tab.active { color:var(--gold); border-color:var(--gold); }
+  .panel { background:var(--panel); border-radius:14px; padding:14px; width:100%; max-width:360px; border:1px solid #334155; margin-bottom:12px; }
+  .panel h3 { font-size:14px; margin-bottom:10px; color:var(--gold); }
+  .upg { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid #334155; }
+  .upg:last-child { border-bottom:none; }
+  .upg .name { font-size:14px; }
+  .upg .lvl { font-size:11px; color:var(--muted); }
+  .upg .buy { background:var(--green); color:#0f172a; border:none; border-radius:8px; padding:7px 12px; font-weight:700; cursor:pointer; font-size:13px; white-space:nowrap; }
+  .upg .buy:disabled { opacity:.35; pointer-events:none; }
+  .shop .item { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid #334155; }
+  .shop .item:last-child { border-bottom:none; }
+  .adbtn { background:linear-gradient(135deg,#7c3aed,#a855f7); color:#fff; border:none; border-radius:8px; padding:9px 14px; font-weight:700; cursor:pointer; width:100%; }
+  .wallet { font-size:12px; color:var(--muted); text-align:center; margin-top:10px; word-break:break-all; }
+  .footer { margin-top:auto; padding-top:16px; font-size:11px; color:#64748b; }
 </style>
 </head>
 <body>
-  <h1>TON TAP · 点币</h1>
-  <div class="sub">TON 钱包支付演示 · 收入直进开发者钱包（零法币桥）</div>
+  <h1>TON TAP · 点金</h1>
+  <div class="sub">点击挖矿 · 装备升级 · USDT-TON 内购</div>
 
-  <div class="balance">🪙 金币 <b id="coins">0</b></div>
+  <div class="coinbar">🪙 <b id="coins">0</b></div>
 
-  <button class="tap-btn" id="tapBtn">⛏️</button>
+  <div class="stats">
+    <div class="stat">点击威力<b id="clickPower">1</b></div>
+    <div class="stat">自动产出<b id="autoPower">0/秒</b></div>
+    <div class="stat">倍率<b id="multiplier">×1</b></div>
+  </div>
 
-  <div class="shop">
-    <h3>🛒 用 TON 购买金币</h3>
-    <div class="item"><span>100 金币</span><button class="buy-btn" id="buy100">0.1 TON</button></div>
-    <div class="item"><span>1000 金币</span><button class="buy-btn" id="buy1000">1 TON</button></div>
-    <div class="item"><span>10000 金币</span><button class="buy-btn" id="buy10000">10 TON</button></div>
+  <div class="tap-area" id="tapArea">
+    <button class="tap-btn" id="tapBtn">⛏️</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="upgrade">🛠 装备升级</div>
+    <div class="tab" data-tab="shop">🛒 内购</div>
+    <div class="tab" data-tab="earn">📺 赚金币</div>
+  </div>
+
+  <!-- 装备升级 -->
+  <div class="panel" id="panel-upgrade">
+    <h3>🛠 装备升级</h3>
+    <div class="upg">
+      <div><div class="name">⚒️ 强化镐子</div><div class="lvl">Lv.<span id="lvPick">0</span> · 点击 +<span id="pkVal">1</span></div></div>
+      <button class="buy" id="buyPick">升级 <span id="pkCost">10</span>🪙</button>
+    </div>
+    <div class="upg">
+      <div><div class="name">🤖 自动矿机</div><div class="lvl">Lv.<span id="lvAuto">0</span> · +<span id="atVal">0</span>/秒</div></div>
+      <button class="buy" id="buyAuto">升级 <span id="atCost">50</span>🪙</button>
+    </div>
+    <div class="upg">
+      <div><div class="name">💎 黄金倍率</div><div class="lvl">Lv.<span id="lvMult">0</span> · ×<span id="mtVal">1</span></div></div>
+      <button class="buy" id="buyMult">升级 <span id="mtCost">200</span>🪙</button>
+    </div>
+  </div>
+
+  <!-- 内购 -->
+  <div class="panel shop" id="panel-shop" style="display:none;">
+    <h3>🛒 用 USDT-TON 买金币</h3>
+    <div class="item"><span>1000 金币</span><button class="buy" id="buy100" style="background:var(--ton);color:#fff;">0.1 USDT</button></div>
+    <div class="item"><span>10000 金币</span><button class="buy" id="buy1000" style="background:var(--ton);color:#fff;">1 USDT</button></div>
+    <div class="item"><span>100000 金币</span><button class="buy" id="buy10000" style="background:var(--ton);color:#fff;">10 USDT</button></div>
     <div class="wallet" id="walletStatus">钱包未连接</div>
   </div>
 
-  <div class="footer">TON TAP DEMO · 数据存本机 · TON 支付走 tonconnect</div>
+  <!-- 赚金币（广告占位） -->
+  <div class="panel" id="panel-earn" style="display:none;">
+    <h3>📺 赚金币</h3>
+    <button class="adbtn" id="adBtn">🎬 看广告 +200 金币</button>
+    <div class="wallet" style="margin-top:8px;">广告联盟接入后开放（A-ADS / Coinzilla）</div>
+  </div>
+
+  <div class="footer">TON TAP DEMO · 数据存本机 · 内购走 tonconnect · 广告位预留</div>
 
 <script src="https://unpkg.com/@ton/core@latest/dist/ton-core.min.js"></script>
 <script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
 <script>
-// ─── 配置区（接单/上线时替换）────────────────────────
-const DEV_WALLET = 'UQAzACOho-BIilba6LzztwTwtWO38gZNIewMwW6pQ3v65md4'; // OKX USDT-TON 充值地址
-const USDT_MASTER = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'; // USDT jetton master（TON）
-const USDT_DECIMALS = 6; // USDT 6 位小数
-const MANIFEST_URL = 'https://wangzi849727705.github.io/ton-game/tonconnect-manifest.json'; // 托管后的 manifest 地址
-// ─────────────────────────────────────────────────────
+// ─── 配置 ────────────────────────────────
+const DEV_WALLET = 'UQAzACOho-BIilba6LzztwTwtWO38gZNIewMwW6pQ3v65md4';
+const USDT_MASTER = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+const USDT_DECIMALS = 6;
+const MANIFEST_URL = 'https://wangzi849727705.github.io/ton-game/tonconnect-manifest.json';
+// ─────────────────────────────────────────
 
-let coins = Number(localStorage.getItem('ton_coins') || 0);
+// 状态
+let state = JSON.parse(localStorage.getItem('ton_tap_v2') || '{"coins":0,"pick":0,"auto":0,"mult":0}');
+function save() { localStorage.setItem('ton_tap_v2', JSON.stringify(state)); }
+
+const clickPower = () => (1 + state.pick) * (1 + state.mult);
+const autoPower = () => state.auto * (1 + state.mult);
+const cost = (lvl, base, rate) => Math.floor(base * Math.pow(rate, lvl));
+
+// 元素
 const coinsEl = document.getElementById('coins');
-const walletEl = document.getElementById('walletStatus');
+const tapBtn = document.getElementById('tapBtn');
+const tapArea = document.getElementById('tapArea');
 
-function updateCoins() { coinsEl.textContent = coins; localStorage.setItem('ton_coins', coins); }
-updateCoins();
-
-// 点击挖币
-document.getElementById('tapBtn').addEventListener('click', () => { coins += 1; updateCoins(); });
-
-// TON Connect
-const tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
-
-async function ensureWallet() {
-  const wallet = tonConnectUI.wallet;
-  if (!wallet) {
-    // 首次：拉起钱包连接弹窗（用户需点一下）
-    await tonConnectUI.connectWallet();
-    return tonConnectUI.wallet;
-  }
-  return wallet;
+function render() {
+  coinsEl.textContent = Math.floor(state.coins);
+  document.getElementById('clickPower').textContent = clickPower();
+  document.getElementById('autoPower').textContent = autoPower() + '/秒';
+  document.getElementById('multiplier').textContent = '×' + (1 + state.mult);
+  document.getElementById('lvPick').textContent = state.pick;
+  document.getElementById('lvAuto').textContent = state.auto;
+  document.getElementById('lvMult').textContent = state.mult;
+  document.getElementById('pkVal').textContent = 1 + state.pick;
+  document.getElementById('atVal').textContent = state.auto;
+  document.getElementById('mtVal').textContent = 1 + state.mult;
+  document.getElementById('pkCost').textContent = cost(state.pick, 10, 1.5);
+  document.getElementById('atCost').textContent = cost(state.auto, 50, 1.6);
+  document.getElementById('mtCost').textContent = cost(state.mult, 200, 2.2);
+  document.getElementById('buyPick').disabled = state.coins < cost(state.pick, 10, 1.5);
+  document.getElementById('buyAuto').disabled = state.coins < cost(state.auto, 50, 1.6);
+  document.getElementById('buyMult').disabled = state.coins < cost(state.mult, 200, 2.2);
+  save();
 }
 
-async function buy(usdtAmount) {
+// 打击反馈
+function spawnEffect(x, y, amount) {
+  const num = document.createElement('div');
+  num.className = 'float-num';
+  num.style.left = x + 'px'; num.style.top = y + 'px';
+  num.textContent = '+' + amount;
+  tapArea.appendChild(num);
+  setTimeout(() => num.remove(), 900);
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 50;
+    p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+    tapArea.appendChild(p);
+    setTimeout(() => p.remove(), 600);
+  }
+}
+
+tapBtn.addEventListener('click', (e) => {
+  const rect = tapArea.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const gain = clickPower();
+  state.coins += gain;
+  spawnEffect(x, y, gain);
+  coinsEl.classList.remove('bump'); void coinsEl.offsetWidth; coinsEl.classList.add('bump');
+  tapBtn.classList.remove('pulse'); void tapBtn.offsetWidth; tapBtn.classList.add('pulse');
+  if (navigator.vibrate) navigator.vibrate(15);
+  render();
+});
+
+// 升级
+function upgrade(key, base, rate) {
+  const c = cost(state[key], base, rate);
+  if (state.coins >= c) { state.coins -= c; state[key]++; render(); }
+}
+document.getElementById('buyPick').addEventListener('click', () => upgrade('pick', 10, 1.5));
+document.getElementById('buyAuto').addEventListener('click', () => upgrade('auto', 50, 1.6));
+document.getElementById('buyMult').addEventListener('click', () => upgrade('mult', 200, 2.2));
+
+// 自动产出
+setInterval(() => { if (autoPower() > 0) { state.coins += autoPower() / 10; render(); } }, 100);
+
+// 标签切换
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  ['upgrade','shop','earn'].forEach(id => document.getElementById('panel-' + id).style.display = 'none');
+  document.getElementById('panel-' + t.dataset.tab).style.display = '';
+}));
+
+// 广告占位
+document.getElementById('adBtn').addEventListener('click', () => {
+  state.coins += 200; render();
+  document.getElementById('adBtn').textContent = '✅ +200（广告接入后走真实激励视频）';
+  setTimeout(() => document.getElementById('adBtn').textContent = '🎬 看广告 +200 金币', 1500);
+});
+
+// TON Connect（USDT-TON 内购）
+const tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
+async function ensureWallet() {
+  if (!tonConnectUI.wallet) { await tonConnectUI.connectWallet(); }
+  return tonConnectUI.wallet;
+}
+async function buyUsdt(usdtAmount) {
   try {
     const wallet = await ensureWallet();
-    if (!wallet) { walletEl.textContent = '请先连接钱包'; return; }
-
-    const userAddress = wallet.account.address; // 玩家钱包（友好格式）
-    const tonAmount = usdtAmount; // 购买 X USDT
-    const jettonUnits = Math.round(tonAmount * 10 ** USDT_DECIMALS); // 1 USDT = 1e6
-
-    // USDT jetton transfer 消息体（TEP-74）
-    const tx = {
-      validUntil: Math.floor(Date.now() / 1000) + 300,
-      // 注：真实收款需先解析「玩家在 USDT master 下的 jetton wallet 地址」，
-      // 再用 @ton/ton JettonMinter.getWalletAddress(user) 得到，发送 jetton transfer。
-      // 演示版将消息体与目标地址留待部署时用 SDK 完成（需 TON RPC）。
-      messages: [],
-    };
-
-    // 用 ton-core 构建 jetton transfer 的 payload（供部署参考）
-    try {
-      const tonCore = window.TonCore || window['@ton/core'];
-      if (tonCore) {
-        const bodyCell = tonCore.beginCell()
-          .storeUint(0xf8a7ea5, 32) // op: jetton_transfer
-          .storeUint(0, 64)         // query_id
-          .storeCoins(jettonUnits)  // jetton amount
-          .storeAddress(tonCore.Address.parse(DEV_WALLET)) // destination
-          .storeAddress(null)       // response_destination
-          .storeBit(0)              // custom_payload
-          .storeCoins(1)            // forward_ton_amount
-          .storeBit(0)              // forward_payload
-          .endCell();
-        tx.messages.push({
-          address: '', // TODO: 部署时填入玩家 USDT jetton wallet 地址
-          amount: '50000000', // 0.05 TON 手续费
-          payload: bodyCell.toBoc().toString('base64'),
-        });
-        walletEl.textContent = '✅ 已构造 USDT-TON 转账（部署时填入 jetton wallet 地址后即可真实收款）';
-      }
-    } catch (e) {
-      console.error(e);
-      walletEl.textContent = '转账构造失败';
-    }
-  } catch (e) {
-    walletEl.textContent = '支付取消或失败';
-    console.error(e);
-  }
+    if (!wallet) { document.getElementById('walletStatus').textContent = '请先连接钱包'; return; }
+    const jettonUnits = Math.round(usdtAmount * 10 ** USDT_DECIMALS);
+    const tonCore = window.TonCore || window['@ton/core'];
+    if (!tonCore) { document.getElementById('walletStatus').textContent = 'SDK 未加载'; return; }
+    const body = tonCore.beginCell().storeUint(0xf8a7ea5, 32).storeUint(0, 64).storeCoins(jettonUnits)
+      .storeAddress(tonCore.Address.parse(DEV_WALLET)).storeAddress(null).storeBit(0).storeCoins(1).storeBit(0).endCell();
+    const tx = { validUntil: Math.floor(Date.now()/1000)+300, messages: [{ address:'', amount:'50000000', payload: body.toBoc().toString('base64') }] };
+    document.getElementById('walletStatus').textContent = '✅ 已构造 USDT-TON 转账（部署时解析 jetton wallet 后即可收款）';
+  } catch(e) { document.getElementById('walletStatus').textContent = '取消或失败'; }
 }
+document.getElementById('buy100').addEventListener('click', () => buyUsdt(0.1));
+document.getElementById('buy1000').addEventListener('click', () => buyUsdt(1));
+document.getElementById('buy10000').addEventListener('click', () => buyUsdt(10));
+tonConnectUI.onStatusChange(w => { document.getElementById('walletStatus').textContent = w ? '已连接：' + w.account.address.slice(0,10) + '...' : '钱包未连接'; });
 
-document.getElementById('buy100').addEventListener('click', () => buy(0.1));
-document.getElementById('buy1000').addEventListener('click', () => buy(1));
-document.getElementById('buy10000').addEventListener('click', () => buy(10));
-
-// 钱包状态监听
-tonConnectUI.onStatusChange((wallet) => {
-  if (wallet) {
-    walletEl.textContent = '钱包已连接：' + wallet.account.address.slice(0, 10) + '...';
-  } else {
-    walletEl.textContent = '钱包未连接';
-  }
-});
+render();
 </script>
 </body>
 </html>

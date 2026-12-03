@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "server": "node server.mjs"
+  },
+  "dependencies": {
+    "@ton/core": "^0.63.1",
+    "@ton/ton": "^16.3.0"
+  }
+}

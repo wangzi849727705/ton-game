@@ -278,9 +278,17 @@ if (urlRef && urlRef !== MY_CODE && !localStorage.getItem('ton_ref_done')) {
   document.getElementById('inviteHint').textContent = '🎉 通过邀请进入，+200 金币！';
 }
 
-// TON Connect（USDT-TON 内购）
-const tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
+// 先渲染核心玩法（不依赖 TON CDN）
+render();
+renderCheckin();
+
+// TON Connect（USDT-TON 内购）—— CDN 可能加载失败，做防御
+let tonConnectUI = null;
+if (window.TonConnectUI) {
+  tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
+}
 async function ensureWallet() {
+  if (!tonConnectUI) { document.getElementById('walletStatus').textContent = '钱包 SDK 未加载'; return null; }
   if (!tonConnectUI.wallet) { await tonConnectUI.connectWallet(); }
   return tonConnectUI.wallet;
 }
@@ -320,10 +328,9 @@ async function buyUsdt(usdtAmount) {
 document.getElementById('buy100').addEventListener('click', () => buyUsdt(0.1));
 document.getElementById('buy1000').addEventListener('click', () => buyUsdt(1));
 document.getElementById('buy10000').addEventListener('click', () => buyUsdt(10));
-tonConnectUI.onStatusChange(w => { document.getElementById('walletStatus').textContent = w ? '已连接：' + w.account.address.slice(0,10) + '...' : '钱包未连接'; });
-
-render();
-renderCheckin();
+if (tonConnectUI) {
+  tonConnectUI.onStatusChange(w => { document.getElementById('walletStatus').textContent = w ? '已连接：' + w.account.address.slice(0,10) + '...' : '钱包未连接'; });
+}
 </script>
 </body>
 </html>

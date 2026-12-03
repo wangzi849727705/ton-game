@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0f172a" />
+<title>TON Tap · 点币</title>
+<style>
+  :root { --bg:#0f172a; --panel:#1e293b; --gold:#fbbf24; --txt:#e2e8f0; --muted:#94a3b8; --ton:#0098ea; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--txt); font-family:-apple-system,'PingFang SC','Segoe UI',sans-serif;
+         display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:20px; user-select:none; }
+  h1 { font-size:22px; letter-spacing:1px; margin-bottom:4px; }
+  .sub { font-size:12px; color:var(--muted); margin-bottom:16px; }
+  .balance { background:var(--panel); padding:12px 24px; border-radius:14px; font-size:16px; margin-bottom:18px;
+             box-shadow:0 4px 14px rgba(0,0,0,.4); }
+  .balance b { color:var(--gold); font-size:22px; }
+  .tap-btn { width:180px; height:180px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fbbf24,#f59e0b);
+             border:none; font-size:40px; cursor:pointer; box-shadow:0 8px 24px rgba(245,158,11,.4); margin-bottom:22px;
+             transition:transform .06s; }
+  .tap-btn:active { transform:scale(.94); }
+  .shop { background:var(--panel); border-radius:14px; padding:16px; width:100%; max-width:340px; border:1px solid #334155; }
+  .shop h3 { font-size:15px; margin-bottom:12px; color:var(--gold); }
+  .item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #334155; }
+  .item:last-child { border-bottom:none; }
+  .buy-btn { background:var(--ton); color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; }
+  .buy-btn:disabled { opacity:.4; pointer-events:none; }
+  .wallet { font-size:12px; color:var(--muted); text-align:center; margin-top:14px; word-break:break-all; }
+  .footer { margin-top:auto; padding-top:20px; font-size:11px; color:#64748b; }
+</style>
+</head>
+<body>
+  <h1>TON TAP · 点币</h1>
+  <div class="sub">TON 钱包支付演示 · 收入直进开发者钱包（零法币桥）</div>
+
+  <div class="balance">🪙 金币 <b id="coins">0</b></div>
+
+  <button class="tap-btn" id="tapBtn">⛏️</button>
+
+  <div class="shop">
+    <h3>🛒 用 TON 购买金币</h3>
+    <div class="item"><span>100 金币</span><button class="buy-btn" id="buy100">0.1 TON</button></div>
+    <div class="item"><span>1000 金币</span><button class="buy-btn" id="buy1000">1 TON</button></div>
+    <div class="item"><span>10000 金币</span><button class="buy-btn" id="buy10000">10 TON</button></div>
+    <div class="wallet" id="walletStatus">钱包未连接</div>
+  </div>
+
+  <div class="footer">TON TAP DEMO · 数据存本机 · TON 支付走 tonconnect</div>
+
+<script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+<script>
+// ─── 配置区（接单/上线时替换）────────────────────────
+const DEV_WALLET = 'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'; // 开发者收款地址（可填 OKX TON 充值地址）
+const MANIFEST_URL = 'https://wangzi849727705.github.io/ton-game/tonconnect-manifest.json'; // 托管后的 manifest 地址
+// ─────────────────────────────────────────────────────
+
+let coins = Number(localStorage.getItem('ton_coins') || 0);
+const coinsEl = document.getElementById('coins');
+const walletEl = document.getElementById('walletStatus');
+
+function updateCoins() { coinsEl.textContent = coins; localStorage.setItem('ton_coins', coins); }
+updateCoins();
+
+// 点击挖币
+document.getElementById('tapBtn').addEventListener('click', () => { coins += 1; updateCoins(); });
+
+// TON Connect
+const tonConnectUI = new TonConnectUI({ manifestUrl: MANIFEST_URL });
+
+async function ensureWallet() {
+  const wallet = tonConnectUI.wallet;
+  if (!wallet) {
+    // 首次：拉起钱包连接弹窗（用户需点一下）
+    await tonConnectUI.connectWallet();
+    return tonConnectUI.wallet;
+  }
+  return wallet;
+}
+
+async function buy(tonAmount) {
+  try {
+    const wallet = await ensureWallet();
+    if (!wallet) { walletEl.textContent = '请先连接钱包'; return; }
+
+    const tx = {
+      validUntil: Math.floor(Date.now() / 1000) + 300,
+      messages: [{ address: DEV_WALLET, amount: String(tonAmount * 1e9) }], // 1 TON = 1e9 nanoTON
+    };
+    await tonConnectUI.sendTransaction(tx);
+
+    // 简化：支付成功后按 1 TON = 1000 金币入账（真实项目应后端验证后入账）
+    coins += tonAmount * 1000;
+    updateCoins();
+    walletEl.textContent = '✅ 支付成功，金币已到账';
+  } catch (e) {
+    walletEl.textContent = '支付取消或失败';
+    console.error(e);
+  }
+}
+
+document.getElementById('buy100').addEventListener('click', () => buy(0.1));
+document.getElementById('buy1000').addEventListener('click', () => buy(1));
+document.getElementById('buy10000').addEventListener('click', () => buy(10));
+
+// 钱包状态监听
+tonConnectUI.onStatusChange((wallet) => {
+  if (wallet) {
+    walletEl.textContent = '钱包已连接：' + wallet.account.address.slice(0, 10) + '...';
+  } else {
+    walletEl.textContent = '钱包未连接';
+  }
+});
+</script>
+</body>
+</html>

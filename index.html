@@ -47,10 +47,13 @@
 
   <div class="footer">TON TAP DEMO · 数据存本机 · TON 支付走 tonconnect</div>
 
+<script src="https://unpkg.com/@ton/core@latest/dist/ton-core.min.js"></script>
 <script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
 <script>
 // ─── 配置区（接单/上线时替换）────────────────────────
-const DEV_WALLET = 'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'; // 开发者收款地址（可填 OKX TON 充值地址）
+const DEV_WALLET = 'UQAzACOho-BIilba6LzztwTwtWO38gZNIewMwW6pQ3v65md4'; // OKX USDT-TON 充值地址
+const USDT_MASTER = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'; // USDT jetton master（TON）
+const USDT_DECIMALS = 6; // USDT 6 位小数
 const MANIFEST_URL = 'https://wangzi849727705.github.io/ton-game/tonconnect-manifest.json'; // 托管后的 manifest 地址
 // ─────────────────────────────────────────────────────
 
@@ -77,21 +80,49 @@ async function ensureWallet() {
   return wallet;
 }
 
-async function buy(tonAmount) {
+async function buy(usdtAmount) {
   try {
     const wallet = await ensureWallet();
     if (!wallet) { walletEl.textContent = '请先连接钱包'; return; }
 
+    const userAddress = wallet.account.address; // 玩家钱包（友好格式）
+    const tonAmount = usdtAmount; // 购买 X USDT
+    const jettonUnits = Math.round(tonAmount * 10 ** USDT_DECIMALS); // 1 USDT = 1e6
+
+    // USDT jetton transfer 消息体（TEP-74）
     const tx = {
       validUntil: Math.floor(Date.now() / 1000) + 300,
-      messages: [{ address: DEV_WALLET, amount: String(tonAmount * 1e9) }], // 1 TON = 1e9 nanoTON
+      // 注：真实收款需先解析「玩家在 USDT master 下的 jetton wallet 地址」，
+      // 再用 @ton/ton JettonMinter.getWalletAddress(user) 得到，发送 jetton transfer。
+      // 演示版将消息体与目标地址留待部署时用 SDK 完成（需 TON RPC）。
+      messages: [],
     };
-    await tonConnectUI.sendTransaction(tx);
 
-    // 简化：支付成功后按 1 TON = 1000 金币入账（真实项目应后端验证后入账）
-    coins += tonAmount * 1000;
-    updateCoins();
-    walletEl.textContent = '✅ 支付成功，金币已到账';
+    // 用 ton-core 构建 jetton transfer 的 payload（供部署参考）
+    try {
+      const tonCore = window.TonCore || window['@ton/core'];
+      if (tonCore) {
+        const bodyCell = tonCore.beginCell()
+          .storeUint(0xf8a7ea5, 32) // op: jetton_transfer
+          .storeUint(0, 64)         // query_id
+          .storeCoins(jettonUnits)  // jetton amount
+          .storeAddress(tonCore.Address.parse(DEV_WALLET)) // destination
+          .storeAddress(null)       // response_destination
+          .storeBit(0)              // custom_payload
+          .storeCoins(1)            // forward_ton_amount
+          .storeBit(0)              // forward_payload
+          .endCell();
+        tx.messages.push({
+          address: '', // TODO: 部署时填入玩家 USDT jetton wallet 地址
+          amount: '50000000', // 0.05 TON 手续费
+          payload: bodyCell.toBoc().toString('base64'),
+        });
+        walletEl.textContent = '✅ 已构造 USDT-TON 转账（部署时填入 jetton wallet 地址后即可真实收款）';
+      }
+    } catch (e) {
+      console.error(e);
+      walletEl.textContent = '转账构造失败';
+    }
   } catch (e) {
     walletEl.textContent = '支付取消或失败';
     console.error(e);

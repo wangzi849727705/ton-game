@@ -117,6 +117,7 @@ const DEV_WALLET = 'UQAzACOho-BIilba6LzztwTwtWO38gZNIewMwW6pQ3v65md4';
 const USDT_MASTER = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
 const USDT_DECIMALS = 6;
 const MANIFEST_URL = 'https://wangzi849727705.github.io/ton-game/tonconnect-manifest.json';
+const BACKEND_URL = 'https://atm-physiology-shares-structure.trycloudflare.com'; // 快速隧道（临时，正式部署换 Vercel/命名词道）
 // ─────────────────────────────────────────
 
 // 状态
@@ -221,14 +222,34 @@ async function buyUsdt(usdtAmount) {
   try {
     const wallet = await ensureWallet();
     if (!wallet) { document.getElementById('walletStatus').textContent = '请先连接钱包'; return; }
-    const jettonUnits = Math.round(usdtAmount * 10 ** USDT_DECIMALS);
+    const userAddr = wallet.account.address;
     const tonCore = window.TonCore || window['@ton/core'];
     if (!tonCore) { document.getElementById('walletStatus').textContent = 'SDK 未加载'; return; }
+
+    // 1. 解析玩家的 USDT jetton wallet（调用后端）
+    const res = await fetch(`${BACKEND_URL}/api/resolve-jetton-wallet?owner=${encodeURIComponent(userAddr)}`);
+    const { jettonWallet } = await res.json();
+
+    // 2. 构建 jetton transfer body（TEP-74）
+    const jettonUnits = Math.round(usdtAmount * 10 ** USDT_DECIMALS);
     const body = tonCore.beginCell().storeUint(0xf8a7ea5, 32).storeUint(0, 64).storeCoins(jettonUnits)
       .storeAddress(tonCore.Address.parse(DEV_WALLET)).storeAddress(null).storeBit(0).storeCoins(1).storeBit(0).endCell();
-    const tx = { validUntil: Math.floor(Date.now()/1000)+300, messages: [{ address:'', amount:'50000000', payload: body.toBoc().toString('base64') }] };
-    document.getElementById('walletStatus').textContent = '✅ 已构造 USDT-TON 转账（部署时解析 jetton wallet 后即可收款）';
-  } catch(e) { document.getElementById('walletStatus').textContent = '取消或失败'; }
+
+    // 3. 发送 USDT-TON 转账
+    const tx = {
+      validUntil: Math.floor(Date.now() / 1000) + 300,
+      messages: [{ address: jettonWallet, amount: '50000000', payload: body.toBoc().toString('base64') }],
+    };
+    await tonConnectUI.sendTransaction(tx);
+
+    // 支付成功入账（真实项目应后端验证后入账）
+    state.coins += usdtAmount * 1000;
+    render();
+    document.getElementById('walletStatus').textContent = '✅ 支付成功，金币已到账';
+  } catch (e) {
+    document.getElementById('walletStatus').textContent = '支付取消或失败';
+    console.error(e);
+  }
 }
 document.getElementById('buy100').addEventListener('click', () => buyUsdt(0.1));
 document.getElementById('buy1000').addEventListener('click', () => buyUsdt(1));
